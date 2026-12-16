@@ -1141,3 +1141,26 @@ class OrderAttachment(Base):
     s3_key: Mapped[str] = mapped_column(String(1024))
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now_utc)
+
+class WebAccount(Base):
+    __tablename__ = "web_accounts"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id", ondelete="CASCADE"), unique=True)
+    login: Mapped[str] = mapped_column(String(48), unique=True)
+    password_hash: Mapped[str] = mapped_column(String(160))
+    temporary_until: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class WebSession(Base):
+    __tablename__ = "web_sessions"
+    digest: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("web_accounts.user_id", ondelete="CASCADE"), index=True)
+    expires: Mapped[datetime] = mapped_column(DateTime, index=True)
+
+
+class WebThrottle(Base):
+    __tablename__ = "web_throttle"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    attempts: Mapped[int] = mapped_column(Integer)
+    until: Mapped[datetime] = mapped_column(DateTime, index=True)
+

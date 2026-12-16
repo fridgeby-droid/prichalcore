@@ -41,7 +41,7 @@ async def lifespan(app:FastAPI):
     stop_worker()
     stop_scheduler()
 
-app=FastAPI(title="Причал Core",version="1.7.32",lifespan=lifespan)
+app=FastAPI(title="Причал Core",version="1.7.34",lifespan=lifespan)
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 @app.middleware("http")
@@ -67,13 +67,25 @@ async def performance_headers(request: Request, call_next):
     return response
 
 register_routers(app)
+from app.api import web_access
+from fastapi.middleware.cors import CORSMiddleware
+app.include_router(web_access.admin)
+web_app=FastAPI(openapi_url=None, docs_url=None, redoc_url=None)
+web_app.include_router(web_access.router)
+from app.core.security import get_current_user
+web_app.dependency_overrides[get_current_user] = web_access.workspace_user
+web_app.include_router(web_access.admin)
+register_routers(web_app, web=True)
+web_app.add_middleware(CORSMiddleware, allow_origins=["https://core.prichal59.ru"],
+                       allow_methods=["POST","GET","PUT","PATCH","DELETE"], expose_headers=["Content-Disposition"], allow_headers=["Authorization","Content-Type"])
+app.mount("/api/web",web_app)
 app.mount("/static",StaticFiles(directory=BASE/"miniapp"),name="static")
 
 @app.get("/")
-def root():return {"service":"prichal-core","version":"1.7.32","miniapp":"/miniapp"}
+def root():return {"service":"prichal-core","version":"1.7.34","miniapp":"/miniapp"}
 
 @app.get("/health")
-def health():return {"status":"ok","service":"prichal-core","version":"1.7.32","environment":APP_ENV}
+def health():return {"status":"ok","service":"prichal-core","version":"1.7.34","environment":APP_ENV}
 
 @app.get("/db-health")
 def database_health():

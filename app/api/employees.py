@@ -259,6 +259,10 @@ def update_employee(employee_id: int, payload: EmployeePatch, user=Depends(get_c
         validate_status(data["employment_status"])
     data.pop("approve_role_key",None)
     store_ids = data.pop("store_ids", None)
+    if (data.get("user_id",e.user_id)!=e.user_id or data.get("active") is False
+            or data.get("employment_status")=="fired"):
+        from app.api.web_access import disable
+        disable(db,e.id)
     for key, value in data.items():
         setattr(e, key, value)
     sync_linked_user(e, db)
@@ -291,6 +295,8 @@ def delete_employee(employee_id: int, user=Depends(get_current_user), db: Sessio
             (WorkSubstitution.absent_employee_id == employee_id) | (WorkSubstitution.replacement_employee_id == employee_id)
         ).limit(1)),
     ])
+    from app.api.web_access import disable
+    disable(db,e.id)
     if used:
         e.employment_status = "fired"
         e.active = False

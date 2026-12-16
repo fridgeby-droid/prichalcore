@@ -495,6 +495,11 @@ def init_db():
                 # this table explicitly and commit DDL + marker atomically.
                 models.OrderAttachment.__table__.create(lock,checkfirst=True)
                 lock.execute(text("INSERT INTO core_schema_versions(version) VALUES ('order-attachments-1.7.32')"));lock.commit()
+            if 'web-1.7.33' not in done:
+                for model in (models.WebAccount, models.WebSession, models.WebThrottle):
+                    model.__table__.create(lock,checkfirst=True)
+                lock.execute(text("INSERT INTO core_schema_versions(version) VALUES ('web-1.7.33')"))
+                lock.commit()
         finally:
             if engine.dialect.name=='postgresql':
                 # A failed DDL leaves PostgreSQL's transaction aborted. Roll it
