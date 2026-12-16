@@ -1,0 +1,74 @@
+.web-brand,.nav .web-exit{display:none}
+.web-buttons{margin:12px 0;gap:10px}.web-buttons button{width:auto}
+#updateWeb label{display:grid;gap:6px;margin:12px 0}
+#updateWeb [role=alert]{color:var(--danger,#c55235)}
+#updateWeb button{margin-top:8px}
+#app .dashboard-head{padding:24px;background:linear-gradient(90deg,#103c36 0%,#103c36 38%,transparent 83%),url(bay.svg) right 54%/62% auto no-repeat,#103c36;border-radius:20px;min-height:155px;align-items:start;flex-direction:column;color:white;margin-bottom:18px}
+#app .dashboard-head h2{font-size:27px;color:white}
+#app .dashboard-head .small{color:#d6eee6;margin-top:6px}
+#app .dashboard-head .btn{background:#bcf1d7;color:#173d34;width:auto}
+@media(max-width:899px){
+ #nav .nav-grid{grid-template-columns:repeat(6,minmax(0,1fr));overflow-y:auto;max-height:119px}
+ #nav.collapsed .nav-grid{max-height:0}
+ #nav .nav-label{font-size:9px}
+ #mainWrap:not(.nav-collapsed){padding-bottom:172px}
+ #app .dashboard-head{padding:17px;background-size:auto,80% auto,auto;background-position:center,149% 54%,center}
+ #app .dashboard-head>div{max-width:63%;overflow-wrap:anywhere}
+ #app .dashboard-head h2{font-size:21px}
+}
+@media(min-width:900px){
+ body{--rail:226px;font-family:"Segoe UI",Arial,sans-serif}
+ #desk{padding-left:var(--rail)}
+ #mainWrap{max-width:1450px;padding:6px clamp(20px,3vw,52px) 70px}
+ #contextNav{min-height:68px;margin-bottom:14px}
+ #contextNav .context-title{font-size:18px}
+ #nav:not(.testing-locked){position:fixed;inset:0 auto 0 0;width:var(--rail);display:flex;flex-direction:column;background:#103c36;border:0;box-shadow:none;overflow:auto;border-radius:0;padding:24px 13px;gap:14px;pointer-events:auto}
+ [data-theme=dark] #nav:not(.testing-locked){background:#121f2b}
+ #nav .nav-toggle{display:none}
+ #nav .web-brand{display:block;padding:0 9px 10px}
+ .web-brand .brand{display:flex;align-items:center;font-weight:700;gap:10px;font-size:22px;color:white;letter-spacing:-.6px}
+ .web-brand svg{height:36px;width:36px}
+ .web-brand span{font-weight:400;opacity:.8}
+ #nav .nav-grid{grid-template-columns:1fr;opacity:1;pointer-events:auto;max-height:none;transform:none;gap:4px}
+ #nav .nav-grid button,#nav .web-exit{display:flex;justify-content:flex-start;flex-direction:row;align-items:center;gap:13px;font-weight:500;font-size:15px;color:#e4f3ed;min-height:43px;padding:8px 11px;cursor:pointer}
+ #nav .nav-grid button.active,#nav button:hover{color:#a4f2ce;background:#ffffff17}
+ #nav .nav-label{font-size:14px}
+ #nav .web-exit{margin-top:auto;padding-left:20px}
+ #app .dashboard-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}
+ #app .dashboard-widget{padding:20px}
+ #app .dashboard-widget.size-M{grid-column:span 2}
+ #app .dashboard-head{min-height:194px;padding:32px}
+ #app .dashboard-head h2{font-size:32px}
+ .sheet-backdrop{justify-content:center;align-items:center}
+ .sheet-backdrop>.sheet{max-width:780px;border-radius:22px;padding:24px;max-height:90dvh}
+ .sheet-handle{display:none}
+ button{cursor:pointer}
+ #desk:has(.testing-locked){padding-left:0}
+}
+@media(max-width:420px){#nav .nav-grid{grid-template-columns:repeat(4,minmax(0,1fr));max-height:169px}#mainWrap:not(.nav-collapsed){padding-bottom:204px}}
+
+
+#nav .nav-toggle,#nav .show-more{display:none!important}
+#nav .nav-icon svg{display:block;width:20px;height:20px}
+#nav .nav-icon-wrap .nav-badge{right:-8px;top:-5px}
+#nav .nav-grid{pointer-events:auto;opacity:1;transform:none}
+@media(min-width:900px){
+ #nav .web-brand{display:block!important;flex:none}
+ #app .dashboard-grid{grid-auto-flow:dense}
+ #nav .nav-grid button{overflow:visible}
+}
+@media(max-width:899px){
+ #nav:not(.testing-locked){padding-top:6px;pointer-events:auto}
+ #nav .nav-grid{grid-template-columns:repeat(5,minmax(0,1fr));max-height:65dvh;padding-top:4px}
+ #nav:not(.expanded) .nav-grid button:not(.quick):not(.show-more){display:none}
+ #nav .show-more{display:flex!important}
+ #nav .web-exit,#nav .web-brand{display:none!important}
+ #nav.expanded .nav-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #nav.expanded .nav-label{font-size:10px}
+ #nav.expanded .show-more .nav-label{font-size:0}
+ #nav.expanded .show-more .nav-label:after{content:"Свернуть";font-size:10px}
+ #mainWrap:not(.nav-collapsed){padding-bottom:98px}
+ #nav .nav-grid button.quick .nav-label{font-size:10px}
+}
+@media(min-width:900px){#nav .web-brand .brand{display:flex!important;justify-content:start;min-height:36px}#nav .nav-grid{flex:none}}
+#nav .nav-icon-wrap .nav-badge.show{font-size:10px;min-width:16px;height:16px;right:-7px;top:-4px;line-height:14px;padding:0 3px}

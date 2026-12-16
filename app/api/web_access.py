@@ -242,3 +242,22 @@ def workspace_user(authorization: str = Header(""), db=Depends(get_db)):
     if user is None:
         raise HTTPException(401, "Сеанс завершён. Войдите снова.")
     return user
+
+
+@router.post("/probe")
+def probe(db=Depends(get_db)):
+    # Same preflight and database as login. No credentials or staff data.
+    from sqlalchemy.exc import SQLAlchemyError
+    try:
+        db.execute(select(WebAccount.user_id, Employee.phone, User.status,
+                          WebSession.expires, WebThrottle.until)
+            .select_from(WebAccount)
+            .join(Employee, Employee.id==WebAccount.employee_id)
+            .join(User, User.id==WebAccount.user_id)
+            .outerjoin(WebSession, WebSession.user_id==WebAccount.user_id)
+            .outerjoin(WebThrottle, WebThrottle.key==WebSession.digest)
+            .limit(0))
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(503, "Не удалось проверить таблицы входа Core")
+    return {"ok": True, "version": "1.7.35"}
