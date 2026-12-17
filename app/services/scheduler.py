@@ -38,7 +38,7 @@ def _mark(db: Session, key: str, user_id: int | None, kind: str):
 
 def _users_for(db: Session, roles: list[str] | None, store_ids: list[int] | None):
     if 'scheduler_users' not in db.info:
-        db.info['scheduler_users']=list(db.scalars(select(User).where(User.active.is_(True),User.status=="active")).all())
+        db.info['scheduler_users']=list(db.scalars(select(User).where(User.active.is_(True),User.telegram_id.is_not(None),User.status=="active")).all())
         links={}
         for uid,sid in db.execute(select(UserStore.user_id,UserStore.store_id)).all():links.setdefault(uid,set()).add(sid)
         db.info['scheduler_stores']=links
@@ -75,7 +75,7 @@ def process_task_alerts():
         tasks=db.scalars(select(Task).where(Task.status!="done",Task.deadline.is_not(None),Task.deadline<=now)).all()
         for t in tasks:
             u=db.get(User,t.assigned_to)
-            if not u or not u.active or u.status!="active":continue
+            if not u or not u.telegram_id or not u.active or u.status!="active":continue
             key=f"task-overdue:{t.id}:{day}:{u.id}"
             if _sent(db,key):continue
             try:
@@ -95,7 +95,7 @@ def process_order_deadlines():
             if not sup.deadline_time or now.strftime('%H:%M') < sup.deadline_time:continue
             exists=db.scalar(select(Order.id).where(Order.store_id==store.id,Order.supplier_id==sup.id,Order.created_at>=start,Order.created_at<end,Order.status.in_(DONE_FOR_PROGRESS)).limit(1))
             if exists:continue
-            managers=db.scalars(select(User).join(Employee,Employee.user_id==User.id).join(EmployeeStore,EmployeeStore.employee_id==Employee.id).where(EmployeeStore.store_id==store.id,Employee.position=='manager',Employee.active.is_(True),Employee.employment_status!='fired',User.active.is_(True),User.status=='active')).unique().all()
+            managers=db.scalars(select(User).join(Employee,Employee.user_id==User.id).join(EmployeeStore,EmployeeStore.employee_id==Employee.id).where(EmployeeStore.store_id==store.id,Employee.position=='manager',Employee.active.is_(True),Employee.employment_status!='fired',User.active.is_(True),User.telegram_id.is_not(None),User.status=='active')).unique().all()
             rendered=render_event(db,'order_missing',{'store_name':store.name,'supplier_name':sup.name,'deadline':sup.deadline_time,'date':day.strftime('%d.%m.%Y')})
             if not rendered.get('active',True):continue
             for u in managers:

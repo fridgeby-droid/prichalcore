@@ -114,3 +114,41 @@ def test_web_order_shared_with_telegram(env):
     assert c.delete(BASE+path,headers=web).status_code==200
     assert c.get('/api/dashboard/badges',headers=tg).json().get('orders',0)==0
 
+
+
+def test_new_web_employee_and_devices(env):
+    c,_,ids,admin,seller=env
+    with database.session_scope() as db:
+        e=Employee(full_name="Веб сотрудник")
+        db.add(e); db.flush()
+        eid=e.id
+    path=f'/api/admin-center/web/{eid}/issue'
+    data=dict(user_id="",login="web-new",role="seller")
+    assert c.post(path,headers=seller,json=data).status_code==403
+    assert c.post(path,headers=admin,json={**data,"role":"bad"}).status_code==400
+    res=c.post(path,headers=admin,json=data)
+    assert res.status_code==200,res.text
+    assert c.post(path,headers=admin,json=data).status_code==409
+    origin={"Origin":"https://core.prichal59.ru"}
+    r=c.post(BASE+"/login",headers=origin,json=dict(identifier=data["login"],password=res.json()["temporary"],new_password=KEY,remember="yes"))
+    assert "HttpOnly" in r.headers["set-cookie"] and "Partitioned" in r.headers["set-cookie"]
+    cookie={"Cookie":r.headers["set-cookie"].split(";")[0]}
+    def resume(site=origin):
+        return c.post(BASE+"/resume",headers={**site,**cookie},json={})
+    assert resume({"Origin":"https://example.org"}).status_code==401
+    assert resume().json()==r.json()
+    h={"Authorization":"Bearer "+r.json()["token"]}
+    profile=c.get(BASE+"/api/auth/me",headers=h).json()
+    assert profile["telegram_id"] is None and profile["role"]=="seller"
+    assert c.get(BASE+"/api/admin-center/meta",headers=h).status_code==403
+    second=c.post(BASE+"/login",json=dict(identifier=data["login"],password=KEY))
+    h2={"Authorization":"Bearer "+second.json()["token"]}
+    sessions=c.get(BASE+"/sessions",headers=h2).json()
+    assert len(sessions)==2
+    target=next(s["id"] for s in sessions if not s["current"])
+    assert c.post(BASE+"/sessions/revoke",headers=h2,json=dict(id=target)).status_code==200
+    assert resume().status_code==401
+    assert c.get(BASE+"/me",headers=h2).status_code==200
+    assert c.post(BASE+"/sessions/revoke",headers=h2,json=dict(id="others")).status_code==200
+    assert c.patch(f"/api/employees/{eid}",headers=admin,json={"employment_status":"fired"}).status_code==200
+    assert c.get(BASE+"/me",headers=h2).status_code==401

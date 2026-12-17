@@ -4,7 +4,7 @@ import hashlib
 import re
 import secrets
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 
@@ -99,6 +99,21 @@ def manage(eid: int, action: str, data=Depends(fields), actor=Depends(admin_only
         return {"login": account.login if account else "", "phone_ready": phone_owner(db, phone(e.phone)) == eid,
                 "user_id": e.user_id}
     if action == "issue":
+        if e.user_id is None and data.get("user_id") == "" and data.get("role"):
+            if e.telegram_id or account or not e.active or e.employment_status=="fired":
+                raise HTTPException(409, "Проверьте статус сотрудника и привязку Telegram")
+            if db.get_bind().dialect.name=="sqlite":
+                from sqlalchemy import inspect
+                if any(c["name"]=="telegram_id" and not c["nullable"] for c in inspect(db.connection()).get_columns("users")):
+                    raise HTTPException(409, "Для входа без Telegram обновите старую схему SQLite: users.telegram_id должен допускать NULL")
+            from app.services.user_approval import approve_user
+            user = User(full_name=e.full_name, telegram_id=None)
+            db.add(user)
+            db.flush()
+            e.user_id = user.id
+            approve_user(db, actor, user.id, data["role"], employee=e)
+            db.flush()
+            data["user_id"] = str(user.id)
         if str(e.user_id) != data.get("user_id") or not e.user_id or not eligible(e, db.get(User, e.user_id)):
             raise HTTPException(409, "Сохраните связь с активным пользователем Core и заново откройте карточку")
         login = data.get("login","").strip().lower()
@@ -114,7 +129,7 @@ def manage(eid: int, action: str, data=Depends(fields), actor=Depends(admin_only
         account.login = login
         account.temporary_until = datetime.utcnow()+timedelta(hours=24)
         revoke(db, e.user_id)
-        result = {"temporary":temporary, "login":login}
+        result = {"user_id":e.user_id, "temporary":temporary, "login":login}
     elif action in ("revoke","disable") and account:
         revoke(db, account.user_id)
         if action == "disable":
@@ -138,11 +153,27 @@ def credentials(db, uid):
         .where(WebAccount.user_id == uid).with_for_update()).first()
 
 
-def issue_session(db, uid):
+COOKIE = "__Secure-prichal"
+ORIGINS = {"https://core.prichal59.ru", "https://prichalcore.bothost.tech"}
+
+
+def remember_cookie(response, secret="", seconds=0):
+    response.headers.append("Set-Cookie", f"{COOKIE}={secret}; Max-Age={seconds}; Path=/api/web/resume; Secure; HttpOnly; SameSite=None; Partitioned")
+    response.headers["Cache-Control"] = "no-store"
+
+
+def issue_session(db, uid, request=None, response=None, remember=False):
     now = datetime.utcnow()
     db.execute(delete(WebSession).where(WebSession.expires <= now))
-    raw = secrets.token_urlsafe(32)
-    db.add(WebSession(user_id=uid, digest=digest(raw), expires=now+timedelta(hours=12)))
+    ua = request.headers.get("user-agent","") if request else ""
+    os = next((name for name in ("Android","iPhone","iPad","Windows","Macintosh","Linux") if name in ua), "Устройство")
+    browser = next((name for tag,name in (("Edg/","Edge"),("YaBrowser","Яндекс"),("Firefox","Firefox"),("Chrome","Chrome"),("Safari","Safari")) if tag in ua),"Браузер")
+    secret = secrets.token_urlsafe(32)
+    raw = digest("access:"+secret)
+    lifetime = timedelta(days=7) if remember else timedelta(hours=12)
+    if response is not None:
+        remember_cookie(response, secret if remember else "", int(lifetime.total_seconds()) if remember else 0)
+    db.add(WebSession(user_id=uid, digest=digest(raw), device=browser+" · "+os, started=now, expires=now+lifetime))
     db.commit()
     return {"token":raw}
 
@@ -156,7 +187,7 @@ def update_password(db, account, old, new):
 
 
 @router.post("/login")
-def login(request: Request, data=Depends(fields), db=Depends(get_db)):
+def login(request: Request, response: Response, data=Depends(fields), db=Depends(get_db)):
     name = data.get("identifier","").strip().lower()
     password = data.get("password","")
     number = phone(name)
@@ -181,7 +212,18 @@ def login(request: Request, data=Depends(fields), db=Depends(get_db)):
         if "new_password" not in data:
             return {"change_required":True}
         update_password(db, account, password, data["new_password"])
-    return issue_session(db, uid)
+    return issue_session(db, uid, request, response, data.get("remember")=="yes" and request.headers.get("origin") in ORIGINS)
+
+
+@router.post("/resume")
+def resume(request: Request, response: Response, db=Depends(get_db)):
+    secret = request.cookies.get(COOKIE)
+    if not secret or request.headers.get("origin") not in ORIGINS or request.headers.get("content-type")!="application/json":
+        raise HTTPException(401, "Войдите снова")
+    raw = digest("access:"+secret)
+    workspace_user("Bearer "+raw, db)
+    response.headers["Cache-Control"] = "no-store"
+    return {"token":raw}
 
 
 def current(authorization: str = Header(""), db=Depends(get_db)):
@@ -196,6 +238,25 @@ def current(authorization: str = Header(""), db=Depends(get_db)):
     raise HTTPException(401, "Сеанс завершён. Войдите снова.")
 
 
+@router.get("/sessions")
+def sessions(identity=Depends(current), db=Depends(get_db)):
+    me = identity[3]
+    rows = db.scalars(select(WebSession).where(WebSession.user_id==me.user_id,
+        WebSession.expires>datetime.utcnow()).order_by(WebSession.started.desc()))
+    return [dict(id=digest(s.digest), current=s.digest==me.digest, device=s.device or "Браузер",
+                 started=s.started.isoformat()+"Z" if s.started else None, expires=s.expires.isoformat()+"Z") for s in rows]
+
+
+@router.post("/sessions/revoke")
+def close_device(data=Depends(fields), identity=Depends(current), db=Depends(get_db)):
+    me = identity[3]
+    for s in db.scalars(select(WebSession).where(WebSession.user_id==me.user_id, WebSession.digest!=me.digest)):
+        if data.get("id") in ("others",digest(s.digest)):
+            db.delete(s)
+    db.commit()
+    return {"ok":True}
+
+
 @router.get("/me")
 def profile(identity=Depends(current), db=Depends(get_db)):
     a,e,u,_ = identity
@@ -206,18 +267,19 @@ def profile(identity=Depends(current), db=Depends(get_db)):
 
 
 @router.post("/password")
-def change(data=Depends(fields), authorization: str=Header(""), db=Depends(get_db)):
+def change(request: Request, response: Response, data=Depends(fields), authorization: str=Header(""), db=Depends(get_db)):
     throttle(db, "change:"+authorization, 10)
     a,_,u,_ = current(authorization, db)
     old = data.get("password","")
     if not matches(old, a.password_hash):
         raise HTTPException(400, "Неверный текущий пароль")
     update_password(db, a, old, data.get("new_password",""))
-    return issue_session(db,u.id)
+    return issue_session(db,u.id,request,response)
 
 
 @router.post("/logout")
-def logout(identity=Depends(current), db=Depends(get_db)):
+def logout(response: Response, identity=Depends(current), db=Depends(get_db)):
+    remember_cookie(response)
     db.delete(identity[3])
     db.commit()
     return {"ok":True}
@@ -260,4 +322,4 @@ def probe(db=Depends(get_db)):
     except SQLAlchemyError:
         db.rollback()
         raise HTTPException(503, "Не удалось проверить таблицы входа Core")
-    return {"ok": True, "version": "1.7.35"}
+    return {"ok": True, "version": "1.7.36"}

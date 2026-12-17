@@ -25,7 +25,7 @@ class Store(Base):
 class User(Base):
     __tablename__ = "users"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    telegram_id: Mapped[int] = mapped_column(BigInteger, unique=True, index=True)
+    telegram_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True, unique=True, index=True)
     username: Mapped[str | None] = mapped_column(String(128), nullable=True)
     first_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
     last_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
@@ -1152,6 +1152,8 @@ class WebAccount(Base):
 
 
 class WebSession(Base):
+    device: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    started: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     __tablename__ = "web_sessions"
     digest: Mapped[str] = mapped_column(String(64), primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("web_accounts.user_id", ondelete="CASCADE"), index=True)

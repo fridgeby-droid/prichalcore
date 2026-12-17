@@ -125,7 +125,7 @@ def _seed_employees_from_users():
         users = list(db.scalars(select(User).order_by(User.id)).all())
         for u in users:
             employee = db.scalar(select(Employee).where(Employee.user_id == u.id))
-            if not employee:
+            if not employee and u.telegram_id is not None:
                 employee = db.scalar(select(Employee).where(Employee.telegram_id == u.telegram_id))
             if not employee:
                 employee = Employee(
@@ -499,6 +499,17 @@ def init_db():
                 for model in (models.WebAccount, models.WebSession, models.WebThrottle):
                     model.__table__.create(lock,checkfirst=True)
                 lock.execute(text("INSERT INTO core_schema_versions(version) VALUES ('web-1.7.33')"))
+                lock.commit()
+            if 'web-1.7.36' not in done:
+                from sqlalchemy import inspect
+                if engine.dialect.name == "postgresql":
+                    lock.execute(text("ALTER TABLE users ALTER COLUMN telegram_id DROP NOT NULL"))
+                columns = {c["name"] for c in inspect(lock).get_columns("web_sessions")}
+                if "device" not in columns:
+                    lock.execute(text("ALTER TABLE web_sessions ADD COLUMN device VARCHAR(80)"))
+                if "started" not in columns:
+                    lock.execute(text("ALTER TABLE web_sessions ADD COLUMN started TIMESTAMP"))
+                lock.execute(text("INSERT INTO core_schema_versions(version) VALUES ('web-1.7.36')"))
                 lock.commit()
         finally:
             if engine.dialect.name=='postgresql':

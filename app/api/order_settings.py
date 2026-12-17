@@ -669,6 +669,7 @@ def request_price_list(payload:PriceListRequestIn,user=Depends(get_current_user)
     require_access(db,user,"orders.prices_manage","edit")
     supplier=db.get(Supplier,payload.supplier_id)
     if not supplier:raise HTTPException(404,"Поставщик не найден")
+    if not user.telegram_id: raise HTTPException(409,"Для отправки файла через бота нужен Telegram")
     for old in db.scalars(select(PriceListUploadRequest).where(PriceListUploadRequest.user_id==user.id,PriceListUploadRequest.status=="waiting")).all():old.status="cancelled"
     req=PriceListUploadRequest(user_id=user.id,supplier_id=payload.supplier_id,title=payload.title or f"Прайс-лист {supplier.name}",status="waiting",expires_at=datetime.utcnow()+timedelta(minutes=PHOTO_REQUEST_TTL_MINUTES))
     db.add(req);db.commit();db.refresh(req)

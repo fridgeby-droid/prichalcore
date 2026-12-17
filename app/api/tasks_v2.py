@@ -608,6 +608,7 @@ def attachment_request(task_id:int,payload:AttachmentRequestIn,user=Depends(get_
     emp=current_employee(db,user)
     if not emp or a.employee_id!=emp.id:raise HTTPException(403,"Прикреплять результат может исполнитель")
     if payload.kind not in {"photo","file"}:raise HTTPException(400,"kind: photo/file")
+    if not user.telegram_id: raise HTTPException(409,"Для отправки файла через бота нужен Telegram")
     for old in db.scalars(select(TaskAttachmentRequest).where(TaskAttachmentRequest.user_id==user.id,TaskAttachmentRequest.status=="waiting")).all():old.status="cancelled"
     if payload.checklist_item_id:
         item=db.get(TaskChecklistItem,payload.checklist_item_id)

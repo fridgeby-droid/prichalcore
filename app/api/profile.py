@@ -44,7 +44,7 @@ def _employee_for_user(db: Session, user: User) -> Employee:
     employee = db.scalar(select(Employee).where(Employee.user_id == user.id))
     if employee:
         return employee
-    employee = db.scalar(select(Employee).where(Employee.telegram_id == user.telegram_id))
+    employee = db.scalar(select(Employee).where(Employee.telegram_id == user.telegram_id)) if user.telegram_id else None
     if employee:
         employee.user_id = user.id
         db.commit(); db.refresh(employee)
