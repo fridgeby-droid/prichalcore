@@ -322,4 +322,4 @@ def probe(db=Depends(get_db)):
     except SQLAlchemyError:
         db.rollback()
         raise HTTPException(503, "Не удалось проверить таблицы входа Core")
-    return {"ok": True, "version": "1.7.38"}
+    return {"ok": True, "version": "1.7.39"}

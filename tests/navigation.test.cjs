@@ -73,3 +73,21 @@ test('manual transfer previews before posting and stops on uncertain result',asy
   assert.match(d.querySelector('dialog').textContent,/Не отправлено/);
  }finally{a.close()}
 });
+
+test('admin metrics filter locally and escape names',async()=>{
+ const a=app();
+ try{
+  a.run(fs.readFileSync(path.join(__dirname,'../miniapp/metrics.1.7.39.js'),'utf8'));
+  const totals={revenue:'10',checks:1,returns:'0',average:'10',return_checks:0};
+  a.handler(()=>({start:'2026-12-18',end:'2026-12-18',generated:'2026-12-18T10:00:00Z',hour:8,
+    stores:[{point:'1',name:'<img>',totals,sellers:[{id:'3',kind:'shared',name:'Касса',totals}]}],sellers:[],totals}));
+  await a.run("state.page='admin';setAdminTab('metrics')");
+  const d=a.w.document;
+  assert.equal(d.querySelector('#metricsBody img'),null);
+  const select=d.getElementById('metricsShop');
+  select.value='1';select.onchange({target:select});
+  d.getElementById('metricsSellers').click();
+  assert.match(d.getElementById('metricsBody').textContent,/Общая учётка/);
+  assert.equal(a.calls.filter(p=>p.includes('/metrics')).length,1);
+ }finally{a.close()}
+});
