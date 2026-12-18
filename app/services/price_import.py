@@ -68,6 +68,8 @@ def validate(data,point,price=None):
         for p in data['products']:
             require(isinstance(p,dict));pid=identity(p.get('id'));require(pid not in seen);seen.add(pid)
             for field,size in [('name',240),('unit',64)]:require(isinstance(p.get(field),str) and 0<len(p[field])<=size and p[field].strip()==p[field])
+            code=p.get("nom_number")
+            require(code is None or (type(code) is str and 0<len(code)<=255 and code.isprintable() and code.strip()==code))
             require(isinstance(p.get('images'),list));image_ids=set()
             for im in p['images']:
                 require(isinstance(im,dict));iid=identity(im.get('id'));require(iid not in image_ids);image_ids.add(iid);image_path(im.get('download_path'))
@@ -121,6 +123,7 @@ def apply_snapshot(cid,token,data):
                 p=products[item.product_id]
                 if (item.source_unit or p.unit)!=entry['unit']:item.confirmed_unit=None
             overrides=item.overrides or {}
+            item.nom_number=entry.get("nom_number")
             item.source_name=entry['name'];item.source_unit=entry['unit']
             if not overrides.get('name'):p.name=entry['name']
             if not overrides.get('unit'):p.unit=entry['unit']

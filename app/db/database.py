@@ -511,6 +511,12 @@ def init_db():
                     lock.execute(text("ALTER TABLE web_sessions ADD COLUMN started TIMESTAMP"))
                 lock.execute(text("INSERT INTO core_schema_versions(version) VALUES ('web-1.7.36')"))
                 lock.commit()
+            if 'nom-number-1.7.37' not in done:
+                from sqlalchemy import inspect
+                if "nom_number" not in {col["name"] for col in inspect(lock).get_columns("imported_price_items")}:
+                    lock.execute(text("ALTER TABLE imported_price_items ADD COLUMN nom_number VARCHAR(255)"))
+                lock.execute(text("INSERT INTO core_schema_versions(version) VALUES ('nom-number-1.7.37')"))
+                lock.commit()
         finally:
             if engine.dialect.name=='postgresql':
                 # A failed DDL leaves PostgreSQL's transaction aborted. Roll it

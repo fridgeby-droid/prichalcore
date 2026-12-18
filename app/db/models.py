@@ -1112,6 +1112,7 @@ class ImportedPriceItem(Base):
     step: Mapped[object|None]=mapped_column(Numeric(18,6),nullable=True)
     confirmed_unit: Mapped[str|None]=mapped_column(String(64),nullable=True)
     source_name: Mapped[str|None]=mapped_column(String(255),nullable=True)
+    nom_number: Mapped[str|None]=mapped_column(String(255),nullable=True)
     source_unit: Mapped[str|None]=mapped_column(String(64),nullable=True)
     overrides: Mapped[dict]=mapped_column(JSON,default=dict)
     images: Mapped[list]=mapped_column(JSON,default=list)

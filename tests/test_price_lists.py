@@ -173,3 +173,17 @@ def test_full_job_and_admin_photo(prices,monkeypatch):
     svc.run_job((cid,'one','23109','66','prichal-ai','https://prichal-ai.bothost.tech'))
     with database.session_scope() as db:assert db.get(Catalog,cid).status=='success'
     i=imported()[0];r=client.get(f'/api/admin-center/price-lists/items/{i.id}/photo',headers=auth);assert r.status_code==200 and r.content
+
+def test_card_code_preserves_id_and_step(prices):
+    _,cid,_=prices
+    d=snapshot()
+    svc.apply_snapshot(cid,'one',d)
+    old=confirm(prices)
+    for code in ("001А","002Б",None):
+        d["products"][0]["nom_number"]=code
+        svc.apply_snapshot(cid,"one",d)
+        item,=imported()
+        assert item.id==old.id and item.product_id==old.product_id
+        assert item.nom_number==code and item.step==Decimal("0.5") and item.confirmed_unit=="кг"
+    d["products"][0]["nom_number"]=123
+    with pytest.raises(svc.ImportErrorSafe):svc.apply_snapshot(cid,"one",d)
