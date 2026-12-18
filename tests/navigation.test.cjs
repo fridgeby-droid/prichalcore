@@ -6,6 +6,7 @@ function app(){const dom=new JSDOM('<div id="mainWrap"><div id="contextNav"></di
 w.matchMedia=()=>({matches:false});w.confirm=()=>true;w.fetch=async(p,o)=>{calls.push(p);requests.push({path:p,options:o});return {ok:true,json:async()=>handler(p)}};
 run(fs.readFileSync(path.join(__dirname,'../miniapp/screens.1.7.31.js'),'utf8'));w.scrollTo=()=>{};
 for(const f of ['cache','app','directories','order-tools']){let source=fs.readFileSync(path.join(__dirname,`../miniapp/${f}.1.7.31.js`),'utf8');if(f==='app')source=source.slice(0,source.lastIndexOf('auth().catch'));run(source);}
+run(fs.readFileSync(path.join(__dirname,'../miniapp/transfers.1.7.38.js'),'utf8'));
 run("state.token='test';state.user={role:'admin',full_name:'Test'};renderNav();");return {w,run,calls,requests,handler:f=>handler=f,close:()=>w.close()};}
 const tick=()=>new Promise(r=>setImmediate(r));
 test('warmed employees/tasks/knowledge navigate without foreground HTTP',async()=>{const a=app();try{for(const page of ['employees','tasks','knowledge']){await a.run(`go('${page}')`);await tick();const before=a.calls.length;await a.run(`go('${page}')`);await tick();assert.equal(a.calls.length,before,page);assert.equal(a.w.document.querySelector('.screen-skeleton'),null);assert.ok(!a.w.document.getElementById('app').textContent.includes('undefined'));}}finally{a.close();}});
@@ -57,3 +58,18 @@ test('order file refresh does not erase unsaved comment or quantity',async()=>{c
 
 test('bulk products selects only filtered rows and clears selection on new filter',()=>{const a=app();try{a.run(`state.orderAdminTab='products';state.orderAdminData={suppliers:[{id:1,name:'A'},{id:2,name:'B'}],categories:[],units:[],products:[{id:1,name:'One',supplier_id:1,active:true},{id:2,name:'Two',supplier_id:2,active:true}]};document.getElementById('app').innerHTML=renderOrderAdminPanel();applyProductFilters();`);a.w.document.getElementById('pfSupplier').value='1';a.run('applyProductFilters(true);selectVisibleProducts()');assert.equal(a.run('state.selectedProducts.size'),1);assert.equal(a.run('state.selectedProducts.has(1)'),true);a.w.document.getElementById('pfSupplier').value='';a.run('applyProductFilters(true)');assert.equal(a.run('state.selectedProducts.size'),0);}finally{a.close();}});
 test('bulk products sends only requested fields and preserves category clear',async()=>{const a=app();try{a.run(`state.selectedProducts=new Set([1,2]);state.orderAdminData={products:[{id:1,unit:'шт',imported:false},{id:2,unit:'шт',imported:false}],suppliers:[{id:3,name:'Supplier',active:true}],categories:[]};openBulkProductEditor();`);a.w.document.getElementById('bpCategory').value='none';a.w.document.getElementById('bpStep').value='0.5';a.handler(()=>({count:2}));await a.run('saveBulkProducts(document.createElement("button"))');const req=a.requests.find(x=>x.path.endsWith('/products/bulk'));assert.deepEqual(JSON.parse(req.options.body),{ids:[1,2],changes:{category_id:null,step_qty:'0.5'},expected_units:{1:'шт',2:'шт'}});}finally{a.close();}});
+
+test('manual transfer previews before posting and stops on uncertain result',async()=>{
+ const a=app();
+ try {
+  const d=a.w.document;
+  a.w.HTMLDialogElement.prototype.showModal=function(){this.open=true};
+  a.handler(p=>p.endsWith('/preview')?[1,2].map(id=>({day:'18.12.2026',store_name:'Test',receiver:id,orders:[{id,supplier:'РЦ'}],items:[{name:'Сыр',qty:'0.3',unit:'кг'}],fingerprint:'abc'})):{number:'CORE-0001',state:'unknown'});
+  await a.run("state.selectedOrders=new Set([1,2]);previewTransfers(document.getElementById('app'))");
+  assert.match(d.querySelector('dialog').textContent,/0,3 кг/);
+  assert.ok(!a.calls.includes('/api/transfers/create'));
+  await d.querySelector('dialog button').onclick();
+  assert.equal(a.calls.filter(p=>p.endsWith('/create')).length,1);
+  assert.match(d.querySelector('dialog').textContent,/Не отправлено/);
+ }finally{a.close()}
+});

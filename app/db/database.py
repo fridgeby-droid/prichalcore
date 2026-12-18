@@ -517,6 +517,15 @@ def init_db():
                     lock.execute(text("ALTER TABLE imported_price_items ADD COLUMN nom_number VARCHAR(255)"))
                 lock.execute(text("INSERT INTO core_schema_versions(version) VALUES ('nom-number-1.7.37')"))
                 lock.commit()
+            if 'transfers-1.7.38' not in done:
+                from sqlalchemy import inspect
+                models.Transfer.__table__.create(lock,checkfirst=True)
+                for table,col,ddl in [('orders','transfer_id','INTEGER REFERENCES saby_transfers(id)'),
+                                     ('suppliers','saby_transfer','BOOLEAN NOT NULL DEFAULT FALSE')]:
+                    if col not in {x['name'] for x in inspect(lock).get_columns(table)}:
+                        lock.execute(text(f'ALTER TABLE {table} ADD COLUMN {col} {ddl}'))
+                lock.execute(text("INSERT INTO core_schema_versions(version) VALUES ('transfers-1.7.38')"))
+                lock.commit()
         finally:
             if engine.dialect.name=='postgresql':
                 # A failed DDL leaves PostgreSQL's transaction aborted. Roll it

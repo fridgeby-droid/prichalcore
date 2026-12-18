@@ -98,7 +98,7 @@ class SupplierIn(BaseModel):
 @router.get("/suppliers")
 def suppliers(user=Depends(get_current_user), db: Session = Depends(get_db)):
     _reference_access(db,user)
-    return [row(x, "id", "name", "deadline_time", "active") for x in db.scalars(select(Supplier).order_by(Supplier.name)).all()]
+    return [row(x, "id", "name", "deadline_time", "active", "saby_transfer") for x in db.scalars(select(Supplier).order_by(Supplier.name)).all()]
 
 
 @router.post("/suppliers")
@@ -106,7 +106,7 @@ def create_supplier(payload: SupplierIn, user=Depends(get_current_user), db: Ses
     require_access(db,user,"orders.suppliers_create","edit")
     obj = Supplier(name=payload.name.strip(), deadline_time=payload.deadline_time)
     db.add(obj); _commit_or_conflict(db, "Поставщик с таким названием уже существует"); db.refresh(obj)
-    return row(obj, "id", "name", "deadline_time", "active")
+    return row(obj, "id", "name", "deadline_time", "active", "saby_transfer")
 
 
 @router.patch("/suppliers/{supplier_id}")
@@ -115,10 +115,14 @@ def update_supplier(supplier_id: int, payload: dict[str, Any], user=Depends(get_
     if any(k in payload for k in ("name","deadline_time")):require_access(db,user,"orders.suppliers_edit","edit")
     obj = db.get(Supplier, supplier_id)
     if not obj: raise HTTPException(404, "Поставщик не найден")
-    for k in ("name", "deadline_time", "active"):
+    if "saby_transfer" in payload:
+        require_access(db,user,"orders.suppliers_edit","edit")
+        require_access(db,user,"orders.transfer","edit")
+        if type(payload["saby_transfer"]) is not bool:raise HTTPException(422,"Укажите да или нет")
+    for k in ("name", "deadline_time", "active", "saby_transfer"):
         if k in payload: setattr(obj, k, payload[k])
     _commit_or_conflict(db, "Не удалось изменить поставщика")
-    return row(obj, "id", "name", "deadline_time", "active")
+    return row(obj, "id", "name", "deadline_time", "active", "saby_transfer")
 
 
 @router.delete("/suppliers/{supplier_id}")

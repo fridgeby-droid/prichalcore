@@ -15,7 +15,7 @@ from app.core.permissions import require_access, assigned_store_ids, assert_stor
 from app.db.database import get_db
 from app.services.notifications import send_order_accepted, combine_bulk_order_deliveries
 from app.db.models import (
-    ImportedPriceItem, ImportedPriceList,
+    Transfer, ImportedPriceItem, ImportedPriceList,
     Employee,
     Category,
     Order,
@@ -121,7 +121,7 @@ def _order_dict(db: Session, o: Order, include_items: bool = True, refs=None):
         creator = db.scalar(select(Employee).where(Employee.user_id == o.created_by))
         accepted_by = db.get(User, o.accepted_by) if o.accepted_by else None
     else:
-        stores, suppliers, employees, users = refs
+        stores, suppliers, employees, users = refs[:4]
         store=stores.get(o.store_id);supplier=suppliers.get(o.supplier_id)
         creator=employees.get(o.created_by);accepted_by=users.get(o.accepted_by)
     data = {
@@ -140,6 +140,9 @@ def _order_dict(db: Session, o: Order, include_items: bool = True, refs=None):
         "created_at": o.created_at.replace(tzinfo=ZoneInfo("UTC")).isoformat(),
         "updated_at": o.updated_at.replace(tzinfo=ZoneInfo("UTC")).isoformat(),
     }
+    if o.transfer_id:
+        t=refs[4].get(o.transfer_id) if refs else db.get(Transfer,o.transfer_id)
+        if t:data['transfer']={'number':t.number,'state':t.state}
     if include_items:
         rows = db.execute(
             select(OrderItem, Product)
@@ -398,7 +401,7 @@ def list_orders(
     suppliers=preload(db,Supplier,[o.supplier_id for o in rows])
     employees={e.user_id:e for e in db.scalars(select(Employee).where(Employee.user_id.in_({o.created_by for o in rows})))}
     users=preload(db,User,[o.accepted_by for o in rows])
-    refs=(stores,suppliers,employees,users)
+    refs=(stores,suppliers,employees,users,preload(db,Transfer,[o.transfer_id for o in rows if o.transfer_id]))
     return [_order_dict(db,o,include_items=False,refs=refs) for o in rows]
 
 

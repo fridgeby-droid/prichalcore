@@ -86,6 +86,7 @@ class AuthSession(Base):
 
 
 class Supplier(Base):
+    saby_transfer: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     __tablename__ = "suppliers"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String(200), unique=True, index=True)
@@ -132,7 +133,23 @@ class StoreSupplierSchedule(Base):
     __table_args__ = (UniqueConstraint("store_id", "supplier_id", "weekday", name="uq_store_supplier_weekday"),)
 
 
+class Transfer(Base):
+    __tablename__ = "saby_transfers"
+    id: Mapped[int] = mapped_column(Integer,primary_key=True)
+    store_id: Mapped[int] = mapped_column(Integer)
+    day: Mapped[str] = mapped_column(String(10))
+    actor: Mapped[int] = mapped_column(Integer)
+    snapshot: Mapped[dict] = mapped_column(JSON)
+    state: Mapped[str] = mapped_column(String(32),default="sending")
+    remote_id: Mapped[str|None] = mapped_column(String(128))
+    created_at: Mapped[datetime] = mapped_column(DateTime,default=now_utc)
+    @property
+    def number(self):
+        return f"CORE-{self.id:04d}"
+
+
 class Order(Base):
+    transfer_id: Mapped[int|None] = mapped_column(ForeignKey("saby_transfers.id"))
     __tablename__ = "orders"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     store_id: Mapped[int] = mapped_column(ForeignKey("stores.id", ondelete="RESTRICT"), index=True)
