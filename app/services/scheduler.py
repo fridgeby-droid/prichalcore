@@ -181,7 +181,14 @@ def _loop():
                     acquired=True
                     if leader.dialect.name=="postgresql":acquired=leader.execute(text("SELECT pg_try_advisory_lock(714119)")).scalar()
                     try:
-                        if acquired:scheduler_tick();last_minute=minute
+                        if acquired:
+                            from app.services.achievements import tick
+                            try: tick()
+                            except Exception: logging.getLogger(__name__).error("Achievement processing failed")
+                            from app.api.operations import tick as ops_tick
+                            ops_tick()
+                            scheduler_tick()
+                            last_minute=minute
                     finally:
                         if acquired and leader.dialect.name=="postgresql":leader.execute(text("SELECT pg_advisory_unlock(714119)"))
         except Exception:

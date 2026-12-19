@@ -1,0 +1,17 @@
+.targets{overflow-wrap:anywhere}
+.targets .targetMonth,.targets .targetLine,.targets .targetGrid,.targets .targetList{display:grid;gap:12px;align-items:center;margin:10px 0}
+.targets .targetMonth{grid-template-columns:46px minmax(0,1fr) 46px}
+.targets .targetMonth input,.targets .targetLine input{width:100%;min-width:0;margin:0;text-align:center}
+.targets .targetMonth button{margin:0;padding:7px;font-size:21px}
+.targets .targetLine,.targets .targetGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.targets .targetLine input{text-align:right}
+.targets .targetList{grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));align-items:stretch}
+.targets .targetList article{margin:0}
+.targets b{font-variant-numeric:tabular-nums}
+.targets .targetGrid b{font-size:17px}
+.targetProgress{display:flex;align-items:center;gap:12px;margin:14px 0}
+.targetProgress>div{flex:1;background:#8b9eb633;border-radius:12px;overflow:hidden}
+.targetProgress i{display:block;height:9px;background:var(--accent,#2b82ad)}
+.targetProgress.met i{background:#1baf79}
+.targets [hidden]{display:none}
+.targets #targetError{color:var(--danger,#d54b47)}

@@ -7,6 +7,10 @@ w.matchMedia=()=>({matches:false});w.confirm=()=>true;w.fetch=async(p,o)=>{calls
 run(fs.readFileSync(path.join(__dirname,'../miniapp/screens.1.7.31.js'),'utf8'));w.scrollTo=()=>{};
 for(const f of ['cache','app','directories','order-tools']){let source=fs.readFileSync(path.join(__dirname,`../miniapp/${f}.1.7.31.js`),'utf8');if(f==='app')source=source.slice(0,source.lastIndexOf('auth().catch'));run(source);}
 run(fs.readFileSync(path.join(__dirname,'../miniapp/transfers.1.7.38.js'),'utf8'));
+run(fs.readFileSync(path.join(__dirname,'../miniapp/ranking.1.7.42.js'),'utf8'));
+run(fs.readFileSync(path.join(__dirname,'../miniapp/badges.1.7.43.js'),'utf8'));
+run(fs.readFileSync(path.join(__dirname,'../miniapp/operations.1.7.46.js'),'utf8'));
+run(fs.readFileSync(path.join(__dirname,'../miniapp/targets.1.7.41.js'),'utf8'));
 run("state.token='test';state.user={role:'admin',full_name:'Test'};renderNav();");return {w,run,calls,requests,handler:f=>handler=f,close:()=>w.close()};}
 const tick=()=>new Promise(r=>setImmediate(r));
 test('warmed employees/tasks/knowledge navigate without foreground HTTP',async()=>{const a=app();try{for(const page of ['employees','tasks','knowledge']){await a.run(`go('${page}')`);await tick();const before=a.calls.length;await a.run(`go('${page}')`);await tick();assert.equal(a.calls.length,before,page);assert.equal(a.w.document.querySelector('.screen-skeleton'),null);assert.ok(!a.w.document.getElementById('app').textContent.includes('undefined'));}}finally{a.close();}});
@@ -77,7 +81,7 @@ test('manual transfer previews before posting and stops on uncertain result',asy
 test('admin metrics filter locally and escape names',async()=>{
  const a=app();
  try{
-  a.run(fs.readFileSync(path.join(__dirname,'../miniapp/metrics.1.7.39.js'),'utf8'));
+  a.run(fs.readFileSync(path.join(__dirname,'../miniapp/metrics.1.7.40.js'),'utf8'));
   const totals={revenue:'10',checks:1,returns:'0',average:'10',return_checks:0};
   a.handler(()=>({start:'2026-12-18',end:'2026-12-18',generated:'2026-12-18T10:00:00Z',hour:8,
     stores:[{point:'1',name:'<img>',totals,sellers:[{id:'3',kind:'shared',name:'Касса',totals}]}],sellers:[],totals}));
@@ -89,5 +93,86 @@ test('admin metrics filter locally and escape names',async()=>{
   d.getElementById('metricsSellers').click();
   assert.match(d.getElementById('metricsBody').textContent,/Общая учётка/);
   assert.equal(a.calls.filter(p=>p.includes('/metrics')).length,1);
+ }finally{a.close()}
+});
+test('personal report switches scope, chart and history',async()=>{
+ const a=app();
+ try{
+  for(const name of ['metrics','performance'])a.run(fs.readFileSync(path.join(__dirname,'../miniapp/'+name+'.1.7.40.js'),'utf8'));
+  const totals={revenue:'123.00',checks:1,average:'123.00',returns:'0',return_checks:0};
+  a.handler(p=>p.includes('/personal')?{linked:true,today:'2026-01-02',shift:'DAY',generated:'2026-01-02T10:00:00Z',timezone:'Asia/Yekaterinburg',current:totals,month:totals,count:1,per_shift:'123',daily:[{day:'2026-01-01',totals}],history:[{day:'2026-01-01',started:'2026-01-01T04:00:00Z',ended:'2026-01-01T12:00:00Z',shift:'DAY',store:'<img>',events:1,revenue:'123'}]}:{stores:[],sellers:[],totals:null});
+  const d=a.w.document;
+  a.run("state.user={role:'seller',permissions:{'metrics.view':{access_level:'view',data_scope:'own'}}};document.getElementById('app').innerHTML=performancePanel();loadMySales()");
+  await tick();
+  assert.equal(d.getElementById('perfTeam'),null);
+  assert.match(d.querySelector('.perfGraph button').title,/123/);
+  assert.equal(d.querySelector('.perfRow img'),null);
+  a.run("state.user.permissions['metrics.view'].data_scope='stores';document.getElementById('app').innerHTML=performancePanel();loadMySales()");
+  d.getElementById('perfTeam').click();await tick();
+  assert.ok(d.getElementById('metricsSellers'));
+  assert.ok(a.calls.some(x=>x.startsWith('/api/performance/team')));
+ }finally{a.close()}
+});
+test('rankings switch criteria and stores locally',async()=>{
+ const a=app();try{
+  const row={name:'Иванов <img>',mine:true,revenue:'15',average:'5',checks:3,places:{revenue:2,average:1,checks:1}};
+  a.handler(()=>({start:'2026-12-01',end:'2026-12-10',stores:[{...row,mine:false,id:1,percent:'50',places:{...row.places,percent:1}}],plan_enabled:true,staff:{1:{rows:[],omitted:1}},all_staff:{rows:[row],omitted:0}}));
+  await a.run('renderRanking()');
+  const d=a.w.document;
+  assert.equal(d.getElementById('rankSort').value,'revenue');
+  assert.match(d.querySelector('.rankSummary').textContent,/№ 2/);
+  assert.equal(d.querySelector('.rankRow img'),null);
+  d.getElementById('rankSort').onchange({target:{value:'average'}});
+  assert.match(d.querySelector('.rankSummary').textContent,/№ 1/);
+  d.getElementById('rankShop').onchange({target:{value:'1'}});
+  assert.equal(d.querySelector('.rankRow'),null);
+  d.getElementById('ratingStores').click();
+  assert.equal(d.getElementById('rankSort').value,'percent');
+  assert.equal(a.calls.filter(p=>p.startsWith('/api/ratings/sales')).length,1)
+ }finally{a.close()}
+});
+
+test('achievement editor, collection and private progress',async()=>{
+ const a=app();try{
+  a.handler(p=>p.endsWith('/admin')?{enabled:true,rules:{manual:'Вручную'},rarities:['Редкая'],badges:[]}:
+   {enabled:true,level:{name:'Юнга',number:1,start:0,next:100},xp:25,history:[],pending:[{secret:true}]});
+  await a.run("renderAdminCenterTab('badges')");
+  const d=a.w.document;
+  d.querySelector('[data-act="edit0"]').click();
+  assert.equal(d.querySelector('[name="rule"]').value,'manual');
+  d.getElementById('app').innerHTML='<div id="badgePanel"></div>';
+  await a.run("badgeUI.profile(null)");
+  assert.match(d.getElementById('badgePanel').textContent,/Секретное достижение/);
+  assert.equal(d.querySelector('progress').value,25);
+ }finally{a.close()}
+});
+
+test('isolated game for all active roles, no profile or token passed to frame',async()=>{
+ const a=app();try{
+  for(const role of ['seller','mentor','manager','operations_director','leader','admin','custom']){
+    a.run("state.user={role:'"+role+"',permissions:{}};renderNav()");
+    assert.equal(a.w.document.querySelectorAll('#nav [data-page="game"]').length,1);
+    await a.run("go('game')");
+    const frame=a.w.document.querySelector('#app iframe');
+    assert.equal(frame.getAttribute('sandbox'),'allow-scripts');
+    assert.equal(frame.getAttribute('src'),'/static/game/index.html?v=1744');
+    assert.equal(frame.referrerPolicy,'no-referrer');
+    await a.run("go('employees',{refresh:true})");
+    assert.equal(a.w.document.querySelector('#app iframe'),null);
+  }
+  a.run("state.token='';state.user=null;renderGame()");
+  assert.equal(a.w.document.querySelector('#app iframe'),null);
+ }finally{a.close()}
+});
+test('network filters stores and escapes names',async()=>{
+ const a=app();try{
+  a.handler(()=>({day:'2026-12-19',stores:[{id:1,name:'Камская <img>',tasks:1},{id:2,name:'Парковый'}]}));
+  await a.run("go('network')");
+  const d=a.w.document;
+  assert.equal(d.querySelectorAll('.opShop').length,2);
+  assert.equal(d.querySelector('.opShop img'),null);
+  d.querySelector('[data-filter]').click();
+  assert.equal(d.querySelectorAll('.opShop').length,1);
+  assert.match(d.querySelector('.opShop').textContent,/Камская/);
  }finally{a.close()}
 });

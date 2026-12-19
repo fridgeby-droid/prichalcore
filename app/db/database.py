@@ -388,7 +388,7 @@ def _seed_admin_roles():
         for key,name,system,base,hidden in defs:
             existing={x.permission_key:x for x in db.scalars(select(RolePermission).where(RolePermission.role_key==key)).all()}
             for pk in keys:
-                if pk in existing: continue
+                if pk in existing or pk=="metrics.view" or pk.startswith(("targets.","ranking.","badges.","ops.")): continue
                 level="hidden"; scope="own"
                 if key=="admin": level="edit"; scope="network"
                 elif key in {"operations_director","leader"}: level="edit"; scope="network"
@@ -525,6 +525,59 @@ def init_db():
                     if col not in {x['name'] for x in inspect(lock).get_columns(table)}:
                         lock.execute(text(f'ALTER TABLE {table} ADD COLUMN {col} {ddl}'))
                 lock.execute(text("INSERT INTO core_schema_versions(version) VALUES ('transfers-1.7.38')"))
+                lock.commit()
+            if 'metrics-1.7.40' not in done:
+                lock.execute(text("""
+                    INSERT INTO role_permissions(role_key,permission_key,access_level,data_scope,updated_at)
+                    SELECT key,'metrics.view','view',
+                      CASE WHEN key IN ('leader','operations_director','admin') THEN 'network'
+                           WHEN key='manager' THEN 'stores' ELSE 'own' END, CURRENT_TIMESTAMP
+                    FROM role_definitions
+                    WHERE key IN ('seller','mentor','manager','leader','operations_director','admin')
+                    ON CONFLICT(role_key,permission_key) DO NOTHING
+                """))
+                lock.execute(text("INSERT INTO core_schema_versions(version) VALUES ('metrics-1.7.40')"))
+                lock.commit()
+            if 'targets-1.7.41' not in done:
+                models.TargetMonth.__table__.create(lock,checkfirst=True)
+                lock.execute(text("""
+                    INSERT INTO role_permissions(role_key,permission_key,access_level,data_scope,updated_at)
+                    SELECT key,'targets.view','view',
+                      CASE WHEN key IN ('leader','operations_director','admin') THEN 'network'
+                           ELSE 'stores' END, CURRENT_TIMESTAMP
+                    FROM role_definitions
+                    WHERE key IN ('seller','mentor','manager','leader','operations_director','admin')
+                    ON CONFLICT(role_key,permission_key) DO NOTHING
+                """))
+                lock.execute(text("INSERT INTO core_schema_versions(version) VALUES ('targets-1.7.41')"))
+                lock.commit()
+            if 'ranking-1.7.42' not in done:
+                lock.execute(text("""
+                    INSERT INTO role_permissions(role_key,permission_key,access_level,data_scope,updated_at)
+                    SELECT key,'ranking.view','view',
+                      CASE WHEN key IN ('leader','operations_director','admin') THEN 'network'
+                           ELSE 'stores' END, CURRENT_TIMESTAMP
+                    FROM role_definitions
+                    WHERE key IN ('seller','mentor','manager','leader','operations_director','admin')
+                    ON CONFLICT(role_key,permission_key) DO NOTHING
+                """))
+                lock.execute(text("INSERT INTO core_schema_versions(version) VALUES ('ranking-1.7.42')"))
+                lock.commit()
+            if 'ops-1.7.45' not in done:
+                lock.execute(models.AppSetting.__table__.insert().values(key='ops.control',value_json={}))
+                for k,level in [('ops.view','view'),('ops.edit','edit')]:
+                    lock.execute(text("""
+                        INSERT INTO role_permissions(role_key,permission_key,access_level,data_scope,updated_at)
+                        SELECT key,:k,:level,CASE WHEN key='manager' THEN 'stores' ELSE 'network' END,CURRENT_TIMESTAMP
+                        FROM role_definitions WHERE key IN ('admin','leader','operations_director','manager')
+                        ON CONFLICT(role_key,permission_key) DO NOTHING
+                    """),{'k':k,'level':level})
+                lock.execute(text("INSERT INTO core_schema_versions(version) VALUES ('ops-1.7.45')"))
+                lock.commit()
+            if 'badges-1.7.43' not in done:
+                from app.services.achievements import setup
+                setup(lock)
+                lock.execute(text("INSERT INTO core_schema_versions(version) VALUES ('badges-1.7.43')"))
                 lock.commit()
         finally:
             if engine.dialect.name=='postgresql':

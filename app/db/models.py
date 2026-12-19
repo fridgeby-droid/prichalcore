@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime, date
+from decimal import Decimal
 from sqlalchemy import (
     String, Integer, BigInteger, Boolean, DateTime, Date, ForeignKey, Numeric,
     Text, UniqueConstraint, Index, JSON
@@ -362,6 +363,16 @@ class Mentorship(Base):
     result_comment: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(32), default="active", index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now_utc)
+
+
+class TargetMonth(Base):
+    __tablename__ = "target_months"
+    store_id: Mapped[int] = mapped_column(ForeignKey("stores.id"),primary_key=True)
+    month: Mapped[date] = mapped_column(Date,primary_key=True)
+    amount: Mapped[Decimal | None] = mapped_column(Numeric(14,2),nullable=True)
+    revision: Mapped[int] = mapped_column(Integer)
+    updated_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime,default=now_utc,onupdate=now_utc)
 
 
 class PlanFact(Base):
@@ -1184,3 +1195,32 @@ class WebThrottle(Base):
     attempts: Mapped[int] = mapped_column(Integer)
     until: Mapped[datetime] = mapped_column(DateTime, index=True)
 
+
+
+class Badge(Base):
+    __tablename__="badges"
+    id: Mapped[int]=mapped_column(Integer,primary_key=True)
+    config: Mapped[dict]=mapped_column(JSON)
+    revision: Mapped[int]=mapped_column(Integer,default=1)
+
+
+class EarnedBadge(Base):
+    __tablename__="earned_badges"
+    employee_id: Mapped[int]=mapped_column(ForeignKey("employees.id",ondelete="CASCADE"),primary_key=True)
+    badge_id: Mapped[int]=mapped_column(ForeignKey("badges.id"),primary_key=True)
+    snapshot: Mapped[dict]=mapped_column(JSON)
+    xp: Mapped[int]=mapped_column(Integer)
+    awarded_at: Mapped[datetime]=mapped_column(DateTime,default=now_utc)
+    issued_by: Mapped[int | None]=mapped_column(ForeignKey("users.id",ondelete="SET NULL"),nullable=True)
+    notice: Mapped[str]=mapped_column(String(20),index=True)
+
+
+class BadgeState(Base):
+    __tablename__="badge_state"
+    id: Mapped[int]=mapped_column(Integer,primary_key=True)
+    enabled: Mapped[bool]=mapped_column(Boolean,default=False)
+    notify: Mapped[bool]=mapped_column(Boolean,default=True)
+    updated: Mapped[datetime | None]=mapped_column(DateTime,nullable=True)
+    attempted: Mapped[datetime | None]=mapped_column(DateTime,nullable=True)
+    error: Mapped[str | None]=mapped_column(String(200),nullable=True)
+    progress: Mapped[dict]=mapped_column(JSON,default=dict)

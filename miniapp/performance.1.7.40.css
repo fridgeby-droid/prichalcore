@@ -1,0 +1,12 @@
+.perf{min-width:0;overflow-wrap:anywhere}
+.perfGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.perfGrid b{font-size:clamp(15px,4vw,20px);font-variant-numeric:tabular-nums}
+.perfGraph{display:flex;gap:3px;overflow-x:auto;margin:8px 0;align-items:end}
+.perfGraph button{flex:1 0 25px;display:flex;flex-direction:column;justify-content:end;align-items:center;height:118px;padding:0 0 4px;background:none;border:0;color:inherit;font-size:11px;cursor:pointer}
+.perfGraph i{display:block;width:72%;background:var(--accent,#138776);border-radius:4px 4px 0 0;margin-bottom:4px;max-height:92px;flex-shrink:0}
+.perfGraph button:focus i{opacity:.55}
+.perfDelta,.perfRow{padding:12px 0;border-bottom:1px solid #8799a83b}
+.perfRow{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.perfRow>div+div{text-align:right}
+.perf summary{padding:12px 0;cursor:pointer;font-weight:600}
+.perfDetail{margin:-6px 0 12px}

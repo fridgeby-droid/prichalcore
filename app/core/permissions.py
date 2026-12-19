@@ -10,6 +10,11 @@ ACCESS_RANK = {"hidden": 0, "view": 1, "edit": 2}
 SCOPE_RANK = {"own": 0, "stores": 1, "network": 2}
 
 PERMISSION_GROUPS={
+"Достижения":[("badges.view","Коллекции, опыт и соревнования"),("badges.grant","Ручная выдача наград")],
+"Рейтинг":[("ranking.view","Рейтинг магазинов и фамилии с результатами продавцов")],
+"План-факт":[("targets.view","Месячный план и выручка магазинов"),("targets.manage","Установка месячных планов")],
+"Сеть":[("ops.view","Обзор и паспорта магазинов"),("ops.edit","Изменять паспорта")],
+"Показатели":[("metrics.view","Продажи и показатели смен")],
 "Главная / Виджеты":[
 ("dashboard.next_shift","Следующая смена"),("dashboard.my_tasks","Мои задачи"),("dashboard.overdue_tasks","Просроченные задачи"),("dashboard.required_knowledge","Обязательные материалы"),("dashboard.assigned_tests","Назначенные тесты"),("dashboard.handover_due","Текущая пересменка"),("dashboard.new_orders","Новые заявки"),("dashboard.handover_review","Пересменки на проверке"),("dashboard.schedule_errors","Ошибки графика"),("dashboard.inspections_week","Проверки недели"),("dashboard.my_stores","Мои магазины"),("dashboard.team_learning","Обучение команды"),("dashboard.revenue_month","Выручка за месяц — после Saby"),("dashboard.avg_check","Средний чек — после Saby"),("dashboard.plan_fact","План / факт — после Saby")],
 "Заявки":[

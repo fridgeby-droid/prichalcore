@@ -1,0 +1,53 @@
+.ops{margin:14px 0 22px;--op:var(--accent,#096650);overflow-wrap:anywhere}
+.ops button,.ops summary,.ops input:not([type=checkbox]),.ops textarea{box-sizing:border-box;font:inherit;color:var(--text);border:1px solid var(--line);background:var(--card);border-radius:13px;padding:11px 14px}
+.ops button,.ops summary{cursor:pointer;font-size:14px;font-weight:600}
+.ops button:hover,.ops summary:hover{border-color:var(--op)}
+.ops button:disabled{opacity:.6}
+.ops .opBar,.opDiff,.ops [data-inbox]:not([hidden]){display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+.ops .opBar button:first-child,.ops form button{background:var(--op);color:white}
+.ops .opHero{position:relative;background:radial-gradient(ellipse at right top,#207d72,transparent 63%),#10353e;color:#fff;padding:clamp(16px,3vw,28px);border-radius:22px;margin-bottom:12px}
+.opHero h2{color:white;font-size:clamp(21px,3vw,30px);margin:8px 0 16px;letter-spacing:-.04em}
+.ops small{font-size:12px;opacity:.83}.opHero>small:first-child{letter-spacing:.1em;font-weight:600}
+.opTiles,.opList{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));margin:14px 0}
+.opTiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+.opTiles>div,.ops section,.ops details{padding:15px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.opHero .opTiles>div{background:#ffffff10;border-color:#ffffff24}
+.opTiles strong{display:block;margin-top:6px;font-size:clamp(16px,2vw,23px);letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.ops .opShop{display:block;text-align:left;font-weight:400;line-height:1.5;padding:18px;border-radius:18px}
+.opShop>strong{font-size:18px}.opPair{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);white-space:pre-wrap}
+.opPair>*{min-width:0}.opPair strong{text-align:right;max-width:68%}.opPair img{vertical-align:middle;margin-right:10px;border-radius:8px}
+.opDiff span,.ops .opWarn{border-radius:9px;padding:5px 8px;font-size:12px;background:#7896a317}
+.ops .opWarn{background:#f6885324;color:var(--danger);font-weight:650;margin:5px 0}
+.ops details,.ops label,.ops form{display:block;margin:12px 0}.ops summary{border:none;padding:4px}
+.ops input:not([type=checkbox]),.ops textarea{display:block;width:100%;margin:6px 0}.ops input[type=checkbox]{width:18px;height:18px;vertical-align:middle}
+.ops a{color:inherit}
+#app .dashboard-head{align-items:center;gap:12px;flex-wrap:wrap}#app .dashboard-head h2{letter-spacing:-.04em;font-size:clamp(22px,3vw,32px)}
+#app .dashboard-grid>*{border-radius:18px;box-shadow:0 5px 18px #11394408}
+#app .card{border-radius:18px}#app .btn{min-height:40px}
+@media(max-width:600px){.opTiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.opTiles>div{padding:10px}.ops .opBar button{flex:auto;font-size:13px}.ops .opHero{padding:14px}}
+@media(min-width:1000px){.ops .opHero .opTiles{grid-template-columns:repeat(3,minmax(0,1fr))}.ops .opList{gap:16px}.ops .opShop{transition:box-shadow .2s}.ops .opShop:hover{box-shadow:0 10px 26px #17384512}}
+
+#app .dashboard-head:has(+ #opHome){padding:18px 20px;min-height:0;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:20px}
+#app .dashboard-head:has(+ #opHome) h2{color:var(--text)}
+#app .dashboard-head:has(+ #opHome) .small{color:var(--muted)}
+#app .dashboard-widget .widget-icon{background:var(--accent-soft);color:var(--accent-dark);border-radius:12px}
+#app .dashboard-widget .widget-big{font-variant-numeric:tabular-nums;letter-spacing:-.025em}
+.ops button:focus-visible,.ops summary:focus-visible{outline:3px solid var(--op);outline-offset:3px}
+.ops .opHero small{color:#e5f8f4}
+@media(min-width:900px){
+ #opNetwork{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px;align-items:start}
+ #opNetwork>*{grid-column:1/-1}
+ #opNetwork>details:not(:has([data-form=rules])){grid-column:auto}
+ #opNetwork>.opList{grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr))}
+ #opHome .opBar button:last-child{margin-left:auto}
+ #app .dashboard-grid{gap:16px}
+}
+@media(max-width:600px){#app .dashboard-head:has(+ #opHome){padding:14px}#app .dashboard-head .btn{max-width:100%}.opHero .opTiles>div:last-child:nth-child(odd){grid-column:1/-1}}
+
+.ops .opBars{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;padding-top:10px}
+.ops .opBars button{padding:0;border:none;position:relative;height:146px;display:flex;align-items:end;justify-content:center;background:linear-gradient(to top,var(--line) 1px,transparent 1px);background-size:100% 25%;border-radius:0;margin-bottom:26px}
+.ops .opBars small{position:absolute;bottom:-22px;font-size:10px}.opBars i{width:85%;max-width:38px;border-radius:6px 6px 0 0;background:linear-gradient(#48b69c,#117b71)}
+.opBars button:hover i,.opBars button:focus i{background:#db963d}
+.opLog{border-left:3px solid #26967e;padding:10px 14px;margin:12px 0;background:var(--bg);border-radius:10px}
+.opLog h4,.opLog p{margin:6px 0}.ops select{width:100%;padding:10px;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px}
+.ops [data-journal]{scroll-margin-top:110px}

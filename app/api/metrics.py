@@ -51,12 +51,17 @@ class Snapshot(BaseModel):
     rows: list[PaymentGroup]
 
 
-def fetch_report(period, refresh):
+def connection():
     base = (os.getenv("PRICHAL_AI_URL") or os.getenv("AI_AGENT_URL") or "https://prichal-ai.bothost.tech").strip().rstrip("/")
     key = os.getenv("CORE_METRICS_API_KEY", "").strip()
     url = urlsplit(base)
     if url.scheme != "https" or not url.hostname or url.username or url.password or url.query or url.fragment or len(key)<32:
         raise HTTPException(503, "Проверьте PRICHAL_AI_URL и CORE_METRICS_API_KEY в Core")
+    return base, key
+
+
+def fetch_report(period, refresh):
+    base, key = connection()
     try:
         r = httpx.get(base + "/api/v1/core/metrics", params={"period":period,"refresh":refresh},
                       headers={"Authorization":"Bearer " + key}, timeout=12, follow_redirects=False)

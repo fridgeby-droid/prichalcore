@@ -1,0 +1,8 @@
+.ratingSales .rankFilters{display:flex;flex-wrap:wrap;gap:8px}
+.ratingSales .rankFilters select{flex:1 1 155px;min-width:0;margin:0}
+.ratingSales .rankRow{display:grid;grid-template-columns:38px minmax(0,1fr);align-items:center;gap:10px;margin-bottom:8px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.rankLine{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;margin-bottom:5px}
+.rankNo{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:#8b9eb622;font-weight:700}
+.rankTop{background:#eab33d3d}
+.ratingSales .rankMine{outline:2px solid var(--accent,#16a389);outline-offset:-2px}
+.rankSummary{padding:12px 14px;margin:12px 0;background:#17af8c20;border-radius:14px}
